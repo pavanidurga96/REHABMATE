@@ -1,0 +1,39 @@
+:root {
+  /* Core Surfaces (Helix-inspired warm healthcare palette) */
+  --rm-bg-page: #fafbf9;
+  --rm-bg-hero: #f3f7f3;
+  --rm-bg-surface: #ffffff;
+  --rm-bg-mint-soft: #eaf2ec;
+  --rm-bg-mint-card: #eef6f0;
+  --rm-bg-ice-card: #eef4f8;
+  --rm-bg-sage-card: #f2f5ee;
+  --rm-bg-sand-card: #f7f3ec;
+  --rm-bg-icon-warm: #f6f1e7;
+
+  /* Brand & Accent Greens */
+  --rm-primary: #124030;
+  --rm-primary-hover: #0d3124;
+  --rm-accent: #1d6b4f;
+  --rm-accent-soft: #dce9e0;
+
+  /* Typography */
+  --rm-ink: #12201a;
+  --rm-ink-secondary: #4c5c55;
+  --rm-ink-muted: #6b7a73;
+
+  /* Borders & Dividers */
+  --rm-border: #dfe7e1;
+  --rm-border-strong: #c8d5cc;
+
+  /* Semantic Status (Non-diagnostic) */
+  --rm-status-ready-bg: #e3f2e8;
+  --rm-status-ready-text: #145338;
+  --rm-status-caution-bg: #fbf3e2;
+  --rm-status-caution-text: #7c5210;
+
+  /* Radii & Shadows */
+  --rm-radius-card: 1.5rem;
+  --rm-radius-pill: 9999px;
+  --rm-shadow-soft: 0 10px 30px -12px rgba(18, 64, 48, 0.08);
+  --rm-shadow-float: 0 14px 36px -10px rgba(18, 64, 48, 0.12);
+}
