@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { ArrowRight, Menu, X } from "lucide-react";
+import { getHomePathForUser, useAuth } from "../../context/AuthContext";
 import { BrandMark } from "../common/BrandMark";
 
 const NAV_LINKS = [
@@ -12,6 +14,7 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user } = useAuth();
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--rm-border)]/70 bg-[var(--rm-bg-hero)]/90 backdrop-blur-md">
@@ -40,13 +43,31 @@ export function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
-          <a
-            href="#workflows"
-            className="inline-flex items-center gap-2 rounded-full bg-[var(--rm-primary)] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[var(--rm-primary-hover)]"
-          >
-            <span>Explore Roles</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </a>
+          {user ? (
+            <Link
+              to={getHomePathForUser(user)}
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--rm-primary)] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[var(--rm-primary-hover)]"
+            >
+              <span>Go to Dashboard</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="rounded-full px-4 py-2 text-sm font-semibold text-[var(--rm-ink)] hover:text-[var(--rm-primary)]"
+              >
+                Sign In
+              </Link>
+              <Link
+                to="/register"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--rm-primary)] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[var(--rm-primary-hover)]"
+              >
+                <span>Get Started</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </>
+          )}
         </div>
 
         <button
@@ -77,14 +98,34 @@ export function Navbar() {
                 {item.label}
               </a>
             ))}
-            <a
-              href="#workflows"
-              onClick={() => setMobileOpen(false)}
-              className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-[var(--rm-primary)] px-5 py-3 text-sm font-semibold text-white"
-            >
-              <span>Explore Roles</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
+            {user ? (
+              <Link
+                to={getHomePathForUser(user)}
+                onClick={() => setMobileOpen(false)}
+                className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-[var(--rm-primary)] px-5 py-3 text-sm font-semibold text-white"
+              >
+                <span>Go to Dashboard</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            ) : (
+              <div className="mt-2 flex flex-col gap-2">
+                <Link
+                  to="/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="inline-flex items-center justify-center rounded-full border border-[var(--rm-border-strong)] bg-white px-5 py-2.5 text-sm font-semibold text-[var(--rm-ink)]"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={() => setMobileOpen(false)}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--rm-primary)] px-5 py-3 text-sm font-semibold text-white"
+                >
+                  <span>Get Started</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            )}
           </nav>
         </div>
       )}

@@ -3,8 +3,8 @@ import { ArrowRight, CheckCircle2, ChevronDown, Clock } from "lucide-react";
 import { BrandMark } from "../common/BrandMark";
 
 const PHASES = [
-  { phase: "Phase 1", name: "Website Foundation & Landing Page", status: "Active" },
-  { phase: "Phase 2", name: "Authentication & Role-Based Dashboards", status: "Planned" },
+  { phase: "Phase 1", name: "Website Foundation & Landing Page", status: "Completed" },
+  { phase: "Phase 2", name: "Authentication & Role-Based Dashboards", status: "Active" },
   { phase: "Phase 3", name: "Patient Management & Exercise Library", status: "Planned" },
   { phase: "Phase 4", name: "Exercise Assignment & Prescription", status: "Planned" },
   { phase: "Phase 5", name: "Camera Integration & Pose Detection", status: "Planned" },
@@ -43,9 +43,9 @@ export function RoadmapBanner() {
             </div>
 
             <p className="max-w-md text-sm leading-relaxed text-white/85">
-              Phase 1 delivers the REHABMATE design system and landing
-              foundation. Authentication, clinical workflows, and camera pose
-              monitoring will follow in verified phases.
+              Phase 1 landing foundation and Phase 2 role-based authentication
+              are live. Clinical caseload management, prescriptions, and camera
+              pose monitoring follow in upcoming phases.
             </p>
 
             <button
@@ -66,7 +66,7 @@ export function RoadmapBanner() {
           {showRoadmap && (
             <div className="relative mt-8 grid gap-3 border-t border-white/15 pt-6 sm:grid-cols-2 lg:grid-cols-4">
               {PHASES.map((item) => {
-                const isActive = item.status === "Active";
+                const isActive = item.status === "Active" || item.status === "Completed";
                 return (
                   <div
                     key={item.phase}

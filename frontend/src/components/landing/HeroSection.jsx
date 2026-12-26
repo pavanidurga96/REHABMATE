@@ -1,13 +1,16 @@
+import { Link } from "react-router-dom";
 import {
   Activity,
   ArrowRight,
   Camera,
   CheckCircle2,
-  Eye,
+  LogIn,
   Volume2,
 } from "lucide-react";
+import { getHomePathForUser, useAuth } from "../../context/AuthContext";
 
 export function HeroSection() {
+  const { user } = useAuth();
   return (
     <section
       id="top"
@@ -45,23 +48,35 @@ export function HeroSection() {
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <a
-              href="#modules"
-              className="inline-flex items-center gap-2.5 rounded-full bg-[var(--rm-primary)] px-7 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--rm-primary-hover)]"
-            >
-              <span>Explore Platform</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
+            {user ? (
+              <Link
+                to={getHomePathForUser(user)}
+                className="inline-flex items-center gap-2.5 rounded-full bg-[var(--rm-primary)] px-7 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--rm-primary-hover)]"
+              >
+                <span>Open My Dashboard</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/register"
+                  className="inline-flex items-center gap-2.5 rounded-full bg-[var(--rm-primary)] px-7 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--rm-primary-hover)]"
+                >
+                  <span>Get Started</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
 
-            <a
-              href="#workflows"
-              className="inline-flex items-center gap-3 rounded-full px-2 py-1.5 text-sm font-semibold text-[var(--rm-ink)] hover:text-[var(--rm-primary)]"
-            >
-              <span className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--rm-border-strong)] bg-white text-[var(--rm-primary)] shadow-xs">
-                <Eye className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span>See How It Works</span>
-            </a>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-3 rounded-full px-2 py-1.5 text-sm font-semibold text-[var(--rm-ink)] hover:text-[var(--rm-primary)]"
+                >
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--rm-border-strong)] bg-white text-[var(--rm-primary)] shadow-xs">
+                    <LogIn className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span>Sign In</span>
+                </Link>
+              </>
+            )}
           </div>
         </div>
 
