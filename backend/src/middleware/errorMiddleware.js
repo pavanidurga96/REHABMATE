@@ -6,8 +6,11 @@ export function notFoundHandler(req, res) {
 
 export function errorHandler(err, _req, res, _next) {
   if (err?.code === 11000) {
+    const isEmailConflict = Boolean(err?.keyPattern?.email);
     return res.status(409).json({
-      message: "An account with this email already exists.",
+      message: isEmailConflict
+        ? "An account with this email already exists."
+        : "A duplicate record already exists.",
     });
   }
 

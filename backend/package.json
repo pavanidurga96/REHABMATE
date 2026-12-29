@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "test": "node --test tests/auth.test.mjs"
+    "seed:exercises": "node src/seeds/seedExercises.js",
+    "test": "node --test tests/auth.test.mjs tests/phase3.test.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

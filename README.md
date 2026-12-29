@@ -4,8 +4,8 @@ A modular tele-rehabilitation platform connecting patients and physiotherapists,
 
 ## Project Structure
 
-- `frontend/` — React.js + Vite + Tailwind CSS v4 web application
-- `backend/` — Node.js + Express.js + MongoDB API (JWT HttpOnly cookie authentication & role-based access control)
+- `frontend/` — React.js + Vite + Tailwind CSS v4 web application (Phase 1 landing page, Phase 2 auth & dashboards, Phase 3 patient management & exercise library)
+- `backend/` — Node.js + Express.js + MongoDB API (JWT HttpOnly cookie auth, RBAC, patient–physiotherapist connections, exercise library)
 - `cv-service/` — Python + FastAPI + MediaPipe Pose + OpenCV service *(placeholder documentation; scheduled for Phase 5+)*
 
 ## Required Software
@@ -37,6 +37,7 @@ See `frontend/.env.example`. In local development, Vite proxies `/api` requests 
 ```powershell
 cd backend
 npm install
+npm run seed:exercises
 npm run dev
 ```
 The API server starts on `http://localhost:5000`.
@@ -49,18 +50,61 @@ npm run dev
 ```
 The frontend dev server starts on `http://localhost:5173`.
 
-### 3. Running Backend Tests
+### 3. Seeding the Exercise Library
 ```powershell
 cd backend
+npm run seed:exercises
+```
+The seed script inserts 12 general beginner/intermediate reference exercises across Neck, Shoulder, Elbow, Wrist, Back, Hip, Knee, Ankle, and Full Body. It uses idempotent `$setOnInsert` upserts by `slug`, so running it multiple times will not duplicate or delete existing records.
+
+### 4. Running Tests & Production Build
+```powershell
+# Backend automated tests (isolated test databases)
+cd backend
 npm test
+
+# Frontend production build
+cd frontend
+npm run build
 ```
 
-## Authentication & Role Authorization Flow (Phase 2)
+## Database Models
 
-1. **HttpOnly Cookie JWT:** Registration (`POST /api/auth/register`) and login (`POST /api/auth/login`) validate inputs, hash/verify passwords using `bcryptjs` (12 salt rounds), and issue a signed JWT stored in an `HttpOnly` cookie (`rehabmate_token`). The frontend sends requests with `credentials: "include"` and never stores tokens in `localStorage`.
-2. **Patient Accounts:** Registering as `patient` creates an `active` account with access to `/patient` and `GET /api/patient/dashboard`.
-3. **Physiotherapist Verification:** Registering as `physiotherapist` creates a `pending` account. Pending physiotherapists are routed to `/pending-verification` and receive `403 ACCOUNT_PENDING` on therapist APIs until an administrator approves the account (`active`). Submitted license references are stored for administrative review only.
-4. **Role & Status Enforcement:** Backend middleware (`requireAuth`, `requireRole`, `requireActiveAccount`) enforces `401` for missing/invalid/expired tokens and `403` for cross-role access, pending physiotherapists, or inactive accounts.
+- **`User`** (`backend/src/models/User.js`) — `fullName`, `email`, `passwordHash` (`select: false`), `role` (`patient` | `physiotherapist`), `accountStatus` (`active` | `pending` | `inactive`), optional role profiles, verification metadata, timestamps.
+- **`PatientConnection`** (`backend/src/models/PatientConnection.js`) — `physiotherapistId`, `patientId`, `status` (`pending` | `accepted` | `rejected` | `cancelled` | `removed`), `requestedAt`, `respondedAt`, `removedAt`, `removedBy`, timestamps. Partial unique index prevents duplicate `pending`/`accepted` pairs while preserving history.
+- **`Exercise`** (`backend/src/models/Exercise.js`) — `name`, `slug` (unique), `description`, `bodyRegion`, `category`, `difficulty`, `equipment`, `startingPosition`, `instructions`, `recommendedRepetitions`, `recommendedDuration`, `commonMistakes`, `precautions`, `monitoringSupported`, `monitoringNotes`, `isActive`, timestamps.
+
+## API Endpoints
+
+### Health & Authentication (Phase 2)
+- `GET /api/health` — Server and MongoDB connection status
+- `POST /api/auth/register` — Register `patient` (`active`) or `physiotherapist` (`pending`), set HttpOnly JWT cookie
+- `POST /api/auth/login` — Authenticate user, reject `inactive` (`403`), set HttpOnly JWT cookie
+- `POST /api/auth/logout` — Clear authentication cookie
+- `GET /api/auth/me` — Restore current user session
+
+### Patient Management & Connections (Phase 3)
+- `GET /api/patient/dashboard` — Patient dashboard summary, incoming requests, connected physiotherapists (`patient` only)
+- `GET /api/patient/connections/requests` — Incoming pending connection requests (`patient` only)
+- `GET /api/patient/connections` — Accepted physiotherapist connections (`patient` only)
+- `PATCH /api/patient/connections/:id/accept` — Accept a pending request (`patient` owner only)
+- `PATCH /api/patient/connections/:id/reject` — Reject a pending request (`patient` owner only)
+- `GET /api/physio/dashboard` — Physiotherapist dashboard summary, accepted patients, outgoing pending requests (approved `physiotherapist` only)
+- `GET /api/physio/patients/search?email=...` — Search active patient by exact normalized email; returns minimal masked info (approved `physiotherapist` only)
+- `POST /api/physio/connections` — Send connection request (`{ patientId }`) (approved `physiotherapist` only)
+- `GET /api/physio/connections` — List accepted and pending outgoing connections (approved `physiotherapist` only)
+- `GET /api/physio/patients/:patientId` — View connected patient details (requires `accepted` connection)
+- `DELETE /api/connections/:id` — Soft-remove an accepted connection or cancel/reject a pending request (participants only; revokes access immediately)
+
+### Exercise Library (Phase 3)
+- `GET /api/exercises` — List active exercises with `search`, `bodyRegion`, `category`, `difficulty`, `page`, and `limit` query parameters (active `patient` or approved `physiotherapist`)
+- `GET /api/exercises/:id` — Retrieve full details for an active exercise
+
+## Known Limitations (Current Phase)
+
+- No admin UI/endpoint exists yet to approve `pending` physiotherapists (manual DB approval is required during local testing).
+- Exercise assignment/prescriptions (Phase 4), camera pose detection (Phase 5), movement analysis/feedback (Phase 6), and session history (Phase 7) are not implemented yet.
+- The Exercise Library is read-only via public APIs and populated through the controlled seed script.
 
 ## Important Clinical & Technical Scope
 

@@ -1,4 +1,10 @@
 import { Router } from "express";
+import {
+  acceptConnectionRequest,
+  getPatientConnectionRequests,
+  getPatientConnections,
+  rejectConnectionRequest,
+} from "../controllers/connectionController.js";
 import { getPatientDashboard } from "../controllers/dashboardController.js";
 import {
   requireActiveAccount,
@@ -8,12 +14,12 @@ import {
 
 const router = Router();
 
-router.get(
-  "/dashboard",
-  requireAuth,
-  requireRole("patient"),
-  requireActiveAccount,
-  getPatientDashboard
-);
+router.use(requireAuth, requireRole("patient"), requireActiveAccount);
+
+router.get("/dashboard", getPatientDashboard);
+router.get("/connections/requests", getPatientConnectionRequests);
+router.get("/connections", getPatientConnections);
+router.patch("/connections/:id/accept", acceptConnectionRequest);
+router.patch("/connections/:id/reject", rejectConnectionRequest);
 
 export default router;

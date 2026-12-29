@@ -1,8 +1,45 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LogOut, Menu, Shield, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { BrandMark } from "../common/BrandMark";
+
+function NavItemRow({ item, onSelect }) {
+  const Icon = item.icon;
+  const className = `flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium ${
+    item.active
+      ? "bg-[var(--rm-bg-mint-soft)] font-semibold text-[var(--rm-primary)]"
+      : "text-[var(--rm-ink-secondary)] hover:bg-[var(--rm-bg-hero)] hover:text-[var(--rm-ink)]"
+  }`;
+
+  const content = (
+    <>
+      <span className="flex items-center gap-2.5">
+        {Icon && <Icon className="h-4 w-4" aria-hidden="true" />}
+        <span>{item.label}</span>
+      </span>
+      {item.badge && (
+        <span className="rounded-full bg-[var(--rm-bg-page)] px-2 py-0.5 text-[10px] font-semibold text-[var(--rm-ink-muted)]">
+          {item.badge}
+        </span>
+      )}
+    </>
+  );
+
+  if (item.to) {
+    return (
+      <Link to={item.to} onClick={onSelect} className={className}>
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <a href={item.href} onClick={onSelect} className={className}>
+      {content}
+    </a>
+  );
+}
 
 export function DashboardShell({
   roleLabel,
@@ -11,8 +48,29 @@ export function DashboardShell({
 }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const resolvedNavItems = navItems.map((item) => {
+    if (item.active !== undefined) {
+      return item;
+    }
+    if (!item.to) {
+      return { ...item, active: false };
+    }
+    const baseTo = item.to.split("#")[0];
+    const hasHash = item.to.includes("#");
+    const isExactMatch = location.pathname === baseTo;
+    const isPrefixMatch =
+      baseTo !== "/patient" &&
+      baseTo !== "/physio" &&
+      location.pathname.startsWith(baseTo);
+    const isActive = hasHash
+      ? isExactMatch && location.hash === `#${item.to.split("#")[1]}`
+      : isExactMatch && !location.hash || isPrefixMatch;
+    return { ...item, active: isActive };
+  });
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -81,24 +139,13 @@ export function DashboardShell({
               </p>
             </div>
             <nav className="flex flex-col gap-1.5" aria-label="Mobile dashboard navigation">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <a
-                    key={item.label}
-                    href={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium ${
-                      item.active
-                        ? "bg-[var(--rm-bg-mint-soft)] font-semibold text-[var(--rm-primary)]"
-                        : "text-[var(--rm-ink-secondary)] hover:bg-[var(--rm-bg-hero)]"
-                    }`}
-                  >
-                    {Icon && <Icon className="h-4 w-4" aria-hidden="true" />}
-                    <span>{item.label}</span>
-                  </a>
-                );
-              })}
+              {resolvedNavItems.map((item) => (
+                <NavItemRow
+                  key={item.label}
+                  item={item}
+                  onSelect={() => setMobileMenuOpen(false)}
+                />
+              ))}
             </nav>
             <button
               type="button"
@@ -121,30 +168,9 @@ export function DashboardShell({
               Workspace
             </p>
             <nav className="mt-3 space-y-1" aria-label="Dashboard navigation">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <a
-                    key={item.label}
-                    href={item.href}
-                    className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium ${
-                      item.active
-                        ? "bg-[var(--rm-bg-mint-soft)] font-semibold text-[var(--rm-primary)]"
-                        : "text-[var(--rm-ink-secondary)] hover:bg-[var(--rm-bg-hero)] hover:text-[var(--rm-ink)]"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      {Icon && <Icon className="h-4 w-4" aria-hidden="true" />}
-                      <span>{item.label}</span>
-                    </span>
-                    {item.badge && (
-                      <span className="rounded-full bg-[var(--rm-bg-page)] px-2 py-0.5 text-[10px] font-semibold text-[var(--rm-ink-muted)]">
-                        {item.badge}
-                      </span>
-                    )}
-                  </a>
-                );
-              })}
+              {resolvedNavItems.map((item) => (
+                <NavItemRow key={item.label} item={item} />
+              ))}
             </nav>
 
             <div className="mt-6 rounded-2xl bg-[var(--rm-bg-hero)] p-3.5">

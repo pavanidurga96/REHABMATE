@@ -8,6 +8,8 @@ import {
   notFoundHandler,
 } from "./middleware/errorMiddleware.js";
 import authRoutes from "./routes/authRoutes.js";
+import connectionRoutes from "./routes/connectionRoutes.js";
+import exerciseRoutes from "./routes/exerciseRoutes.js";
 import patientRoutes from "./routes/patientRoutes.js";
 import physioRoutes from "./routes/physioRoutes.js";
 
@@ -46,6 +48,8 @@ export function createApp() {
   app.use("/api/auth", authRoutes);
   app.use("/api/patient", patientRoutes);
   app.use("/api/physio", physioRoutes);
+  app.use("/api/connections", connectionRoutes);
+  app.use("/api/exercises", exerciseRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
