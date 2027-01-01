@@ -4,8 +4,8 @@ A modular tele-rehabilitation platform connecting patients and physiotherapists,
 
 ## Project Structure
 
-- `frontend/` — React.js + Vite + Tailwind CSS v4 web application (Phase 1 landing page, Phase 2 auth & dashboards, Phase 3 patient management & exercise library)
-- `backend/` — Node.js + Express.js + MongoDB API (JWT HttpOnly cookie auth, RBAC, patient–physiotherapist connections, exercise library)
+- `frontend/` — React.js + Vite + Tailwind CSS v4 web application (Phase 1 landing page, Phase 2 auth & dashboards, Phase 3 patient management & exercise library, Phase 4 clinical workspace & patient plans/prescriptions)
+- `backend/` — Node.js + Express.js + MongoDB API (JWT HttpOnly cookie auth, RBAC, patient–physiotherapist connections, exercise library, assessments, rehabilitation plans, exercise assignments)
 - `cv-service/` — Python + FastAPI + MediaPipe Pose + OpenCV service *(placeholder documentation; scheduled for Phase 5+)*
 
 ## Required Software
@@ -73,6 +73,9 @@ npm run build
 - **`User`** (`backend/src/models/User.js`) — `fullName`, `email`, `passwordHash` (`select: false`), `role` (`patient` | `physiotherapist`), `accountStatus` (`active` | `pending` | `inactive`), optional role profiles, verification metadata, timestamps.
 - **`PatientConnection`** (`backend/src/models/PatientConnection.js`) — `physiotherapistId`, `patientId`, `status` (`pending` | `accepted` | `rejected` | `cancelled` | `removed`), `requestedAt`, `respondedAt`, `removedAt`, `removedBy`, timestamps. Partial unique index prevents duplicate `pending`/`accepted` pairs while preserving history.
 - **`Exercise`** (`backend/src/models/Exercise.js`) — `name`, `slug` (unique), `description`, `bodyRegion`, `category`, `difficulty`, `equipment`, `startingPosition`, `instructions`, `recommendedRepetitions`, `recommendedDuration`, `commonMistakes`, `precautions`, `monitoringSupported`, `monitoringNotes`, `isActive`, timestamps.
+- **`Assessment`** (`backend/src/models/Assessment.js`) — `patientId`, `physiotherapistId`, `assessmentType` (`initial` | `follow-up`), `assessmentDate`, `patientReportedConcerns`, `functionalObservations`, `mobilityObservations`, `assessmentNotes`, `revisionHistory`, timestamps.
+- **`RehabilitationPlan`** (`backend/src/models/RehabilitationPlan.js`) — `patientId`, `physiotherapistId`, `assessmentId`, `planName`, `goals`, `startDate`, `endDate`, `status` (`draft` | `active` | `paused` | `completed`), `notes`, `version`, `versionHistory`, timestamps.
+- **`ExerciseAssignment`** (`backend/src/models/ExerciseAssignment.js`) — `planId`, `patientId`, `physiotherapistId`, `exerciseId`, `exerciseSnapshot`, `sets`, `repetitions`, `duration`, `schedule`, `personalizedInstructions`, `precautions`, `status` (`active` | `paused` | `completed`), `assignedAt`, `version`, `prescriptionHistory`, timestamps.
 
 ## API Endpoints
 
@@ -100,10 +103,28 @@ npm run build
 - `GET /api/exercises` — List active exercises with `search`, `bodyRegion`, `category`, `difficulty`, `page`, and `limit` query parameters (active `patient` or approved `physiotherapist`)
 - `GET /api/exercises/:id` — Retrieve full details for an active exercise
 
+### Assessments, Rehabilitation Plans & Exercise Assignments (Phase 4)
+- `POST /api/assessments` — Create initial or follow-up assessment (connected approved `physiotherapist` only)
+- `GET /api/patients/:patientId/assessments` — List assessments (owning `patient` or connected `physiotherapist`)
+- `GET /api/assessments/:id` — Get assessment details
+- `PATCH /api/assessments/:id` — Update assessment while preserving `revisionHistory` (owning connected `physiotherapist`)
+- `POST /api/plans` — Create rehabilitation plan linked to an assessment (connected approved `physiotherapist`)
+- `GET /api/patients/:patientId/plans` — List plans (patient receives sanitized read-only view without internal clinician `notes` or `versionHistory`)
+- `GET /api/plans/:id` — Get plan details (sanitized for patient)
+- `PATCH /api/plans/:id` — Revise plan, incrementing `version` and appending to `versionHistory`
+- `PATCH /api/plans/:id/status` — Update plan status (`draft` / `active` / `paused` / `completed`; `completed` is terminal)
+- `POST /api/assignments` — Assign an active exercise to a `draft`/`active` plan (captures `exerciseSnapshot`)
+- `GET /api/patients/:patientId/assignments` — List assignments for a patient (owning `patient` or connected `physiotherapist`)
+- `GET /api/assignments/:id` — Get assignment details
+- `PATCH /api/assignments/:id` — Edit prescription while preserving `prescriptionHistory` (`completed` locked)
+- `PATCH /api/assignments/:id/status` — Pause, resume, or complete assignment (`completed` is terminal)
+- `GET /api/patient/assignments` — List authenticated patient's own assignments (supports `?status=active|paused|completed`)
+- `GET /api/patient/assignments/:id` — Get authenticated patient's assignment details
+
 ## Known Limitations (Current Phase)
 
 - No admin UI/endpoint exists yet to approve `pending` physiotherapists (manual DB approval is required during local testing).
-- Exercise assignment/prescriptions (Phase 4), camera pose detection (Phase 5), movement analysis/feedback (Phase 6), and session history (Phase 7) are not implemented yet.
+- Camera pose detection (Phase 5), movement analysis/feedback (Phase 6), and session history (Phase 7) are not implemented yet.
 - The Exercise Library is read-only via public APIs and populated through the controlled seed script.
 
 ## Important Clinical & Technical Scope

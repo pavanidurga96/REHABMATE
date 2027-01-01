@@ -7,11 +7,15 @@ import {
   errorHandler,
   notFoundHandler,
 } from "./middleware/errorMiddleware.js";
+import assessmentRoutes from "./routes/assessmentRoutes.js";
+import assignmentRoutes from "./routes/assignmentRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import connectionRoutes from "./routes/connectionRoutes.js";
 import exerciseRoutes from "./routes/exerciseRoutes.js";
+import patientRecordRoutes from "./routes/patientRecordRoutes.js";
 import patientRoutes from "./routes/patientRoutes.js";
 import physioRoutes from "./routes/physioRoutes.js";
+import planRoutes from "./routes/planRoutes.js";
 
 export function createApp() {
   const app = express();
@@ -47,9 +51,13 @@ export function createApp() {
 
   app.use("/api/auth", authRoutes);
   app.use("/api/patient", patientRoutes);
+  app.use("/api/patients", patientRecordRoutes);
   app.use("/api/physio", physioRoutes);
   app.use("/api/connections", connectionRoutes);
   app.use("/api/exercises", exerciseRoutes);
+  app.use("/api/assessments", assessmentRoutes);
+  app.use("/api/assignments", assignmentRoutes);
+  app.use("/api/plans", planRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

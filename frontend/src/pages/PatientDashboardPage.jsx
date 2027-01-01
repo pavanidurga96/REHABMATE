@@ -2,11 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity,
+  AlertTriangle,
   ArrowRight,
   BookOpen,
   CalendarClock,
   Check,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
+  FileText,
   LayoutDashboard,
   Stethoscope,
   User,
@@ -16,19 +20,40 @@ import {
 import { EmptyStateCard } from "../components/common/EmptyStateCard";
 import { StatusBanner } from "../components/common/StatusBanner";
 import { DashboardShell } from "../components/layout/DashboardShell";
+import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../services/apiClient";
 
 const NAV_ITEMS = [
   { label: "Overview", to: "/patient", icon: LayoutDashboard },
+  { label: "My Rehabilitation Plan", href: "#plans", icon: FileText },
+  { label: "My Exercises", href: "#exercises", icon: ClipboardList },
   { label: "Care Team", href: "#connections", icon: Stethoscope },
   { label: "Exercise Library", to: "/exercises", icon: BookOpen },
   { label: "Profile Summary", href: "#profile", icon: User },
-  { label: "Assigned Exercises", href: "#exercises", icon: ClipboardList, badge: "Phase 4" },
-  { label: "Recent Sessions", href: "#sessions", icon: CalendarClock, badge: "Phase 7" },
+  { label: "Recent Sessions", href: "#sessions", icon: CalendarClock, badge: "Phases 5–7" },
 ];
 
+const PLAN_BADGES = {
+  draft: "bg-[var(--rm-bg-page)] text-[var(--rm-ink-secondary)]",
+  active: "bg-[var(--rm-status-ready-bg)] text-[var(--rm-status-ready-text)]",
+  paused: "bg-[var(--rm-status-caution-bg)] text-[var(--rm-status-caution-text)]",
+  completed: "bg-[var(--rm-bg-ice-card)] text-[var(--rm-primary)]",
+};
+
+const ASSIGNMENT_BADGES = {
+  active: "bg-[var(--rm-status-ready-bg)] text-[var(--rm-status-ready-text)]",
+  paused: "bg-[var(--rm-status-caution-bg)] text-[var(--rm-status-caution-text)]",
+  completed: "bg-[var(--rm-bg-ice-card)] text-[var(--rm-primary)]",
+};
+
 export function PatientDashboardPage() {
+  const { user } = useAuth();
   const [dashboard, setDashboard] = useState(null);
+  const [plans, setPlans] = useState([]);
+  const [assignments, setAssignments] = useState([]);
+  const [assignmentFilter, setAssignmentFilter] = useState("all");
+  const [expandedPlanId, setExpandedPlanId] = useState("");
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState(null);
@@ -37,14 +62,22 @@ export function PatientDashboardPage() {
 
   const loadDashboard = useCallback(async () => {
     try {
-      const data = await apiRequest("/api/patient/dashboard", { method: "GET" });
-      setDashboard(data);
+      const [dashData, assignData, plansData] = await Promise.all([
+        apiRequest("/api/patient/dashboard", { method: "GET" }),
+        apiRequest("/api/patient/assignments", { method: "GET" }),
+        user?.id
+          ? apiRequest(`/api/patients/${user.id}/plans`, { method: "GET" })
+          : Promise.resolve({ plans: [] }),
+      ]);
+      setDashboard(dashData);
+      setAssignments(assignData.assignments || []);
+      setPlans(plansData.plans || []);
     } catch (err) {
       setError(err.message || "Unable to load patient dashboard.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     loadDashboard();
@@ -105,6 +138,14 @@ export function PatientDashboardPage() {
   const profile = dashboard?.profileSummary;
   const pendingRequests = dashboard?.pendingRequests || [];
   const connectedPhysios = dashboard?.connectedPhysiotherapists || [];
+  const activePlan = plans.find((p) => p.status === "active") || null;
+  const activeAssignments = assignments.filter((a) => a.status === "active");
+  const filteredAssignments =
+    assignmentFilter === "all"
+      ? assignments
+      : assignments.filter((a) => a.status === assignmentFilter);
+  const nextSchedule = activeAssignments[0]?.schedule || "Not scheduled";
+
   const memberDate = profile?.memberSince
     ? new Date(profile.memberSince).toLocaleDateString(undefined, {
         year: "numeric",
@@ -121,7 +162,7 @@ export function PatientDashboardPage() {
           <StatusBanner variant={feedback.variant} message={feedback.message} />
         )}
 
-        {/* Welcome Section */}
+        {/* Welcome & Live Overview */}
         <section
           id="welcome"
           className="rounded-[var(--rm-radius-card)] border border-[var(--rm-border)] bg-[var(--rm-bg-mint-card)] p-6 sm:p-8"
@@ -138,8 +179,8 @@ export function PatientDashboardPage() {
                   : `Welcome, ${dashboard?.welcome?.fullName || "Patient"}`}
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--rm-ink-secondary)]">
-                Connect with your physiotherapist, browse general reference
-                exercises in the Exercise Library, and review your workspace.
+                Review your rehabilitation plan, prescribed exercises, and care
+                team in one simple place.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -155,11 +196,275 @@ export function PatientDashboardPage() {
               </Link>
             </div>
           </div>
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            <a
+              href="#plans"
+              className="rounded-2xl border border-[var(--rm-border)] bg-white p-4 transition-colors hover:border-[var(--rm-primary)]"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--rm-ink-muted)]">
+                Active Plan
+              </p>
+              <p className="mt-1 truncate text-base font-extrabold text-[var(--rm-ink)]">
+                {activePlan ? activePlan.planName : "None active"}
+              </p>
+            </a>
+            <a
+              href="#exercises"
+              className="rounded-2xl border border-[var(--rm-border)] bg-white p-4 transition-colors hover:border-[var(--rm-primary)]"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--rm-ink-muted)]">
+                Active Exercises
+              </p>
+              <p className="mt-1 text-2xl font-extrabold text-[var(--rm-primary)]">
+                {activeAssignments.length}
+              </p>
+            </a>
+            <a
+              href="#exercises"
+              className="rounded-2xl border border-[var(--rm-border)] bg-white p-4 transition-colors hover:border-[var(--rm-primary)]"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--rm-ink-muted)]">
+                Upcoming Schedule
+              </p>
+              <p className="mt-1 truncate text-sm font-bold text-[var(--rm-ink)]">
+                {nextSchedule}
+              </p>
+            </a>
+          </div>
+        </section>
+
+        {/* My Rehabilitation Plans (Read-only) */}
+        <section
+          id="plans"
+          className="rounded-[var(--rm-radius-card)] border border-[var(--rm-border)] bg-white p-6 shadow-[var(--rm-shadow-soft)]"
+        >
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-[var(--rm-ink)]">
+                My Rehabilitation Plans
+              </h2>
+              <p className="text-xs text-[var(--rm-ink-secondary)]">
+                Read-only recovery plans created by your physiotherapist.
+              </p>
+            </div>
+            <span className="rounded-full bg-[var(--rm-bg-page)] px-3 py-1 text-xs font-semibold text-[var(--rm-ink-muted)]">
+              {plans.length} plan{plans.length === 1 ? "" : "s"}
+            </span>
+          </div>
+
+          {plans.length === 0 ? (
+            <EmptyStateCard
+              icon={FileText}
+              title="No rehabilitation plans yet"
+              description="Once your connected physiotherapist creates a rehabilitation plan, it will appear here with your goals and timeline."
+            />
+          ) : (
+            <div className="space-y-3">
+              {plans.map((plan) => {
+                const isExpanded = expandedPlanId === plan.id;
+                return (
+                  <article
+                    key={plan.id}
+                    className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-bg-page)] p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`rounded-full px-3 py-0.5 text-xs font-semibold capitalize ${
+                              PLAN_BADGES[plan.status] || PLAN_BADGES.draft
+                            }`}
+                          >
+                            {plan.status}
+                          </span>
+                          <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[var(--rm-ink-muted)]">
+                            v{plan.version}
+                          </span>
+                        </div>
+                        <h3 className="mt-2 text-base font-bold text-[var(--rm-ink)]">
+                          {plan.planName}
+                        </h3>
+                        <p className="text-xs text-[var(--rm-ink-secondary)]">
+                          {new Date(plan.startDate).toLocaleDateString()}
+                          {plan.endDate
+                            ? ` – ${new Date(plan.endDate).toLocaleDateString()}`
+                            : " – Ongoing"}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedPlanId(isExpanded ? "" : plan.id)
+                        }
+                        aria-expanded={isExpanded}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rm-border-strong)] bg-white px-3.5 py-1.5 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-bg-hero)]"
+                      >
+                        <span>{isExpanded ? "Hide Details" : "View Details"}</span>
+                        {isExpanded ? (
+                          <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="mt-4 border-t border-[var(--rm-border)] pt-3">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--rm-ink-muted)]">
+                          Goals
+                        </p>
+                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--rm-ink-secondary)]">
+                          {(plan.goals || []).map((goal) => (
+                            <li key={goal}>{goal}</li>
+                          ))}
+                        </ul>
+                        <p className="mt-3 text-[11px] text-[var(--rm-ink-muted)]">
+                          Last updated{" "}
+                          {new Date(plan.updatedAt).toLocaleDateString()} ·
+                          Read-only prescription
+                        </p>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* My Prescribed Exercises (Read-only) */}
+        <section
+          id="exercises"
+          className="rounded-[var(--rm-radius-card)] border border-[var(--rm-border)] bg-white p-6 shadow-[var(--rm-shadow-soft)]"
+        >
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-[var(--rm-ink)]">
+                My Prescribed Exercises
+              </h2>
+              <p className="text-xs text-[var(--rm-ink-secondary)]">
+                Follow the sets, repetitions, and instructions prescribed by
+                your physiotherapist.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {["all", "active", "paused", "completed"].map((statusKey) => (
+                <button
+                  key={statusKey}
+                  type="button"
+                  onClick={() => setAssignmentFilter(statusKey)}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${
+                    assignmentFilter === statusKey
+                      ? "bg-[var(--rm-primary)] text-white"
+                      : "border border-[var(--rm-border)] bg-[var(--rm-bg-page)] text-[var(--rm-ink-secondary)] hover:bg-white"
+                  }`}
+                >
+                  {statusKey}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredAssignments.length === 0 ? (
+            <EmptyStateCard
+              icon={ClipboardList}
+              title={
+                assignmentFilter === "all"
+                  ? "No exercises assigned yet"
+                  : `No ${assignmentFilter} exercises`
+              }
+              description={
+                assignmentFilter === "all"
+                  ? "Once your connected physiotherapist assigns exercises, your personalized instructions and schedule will appear here."
+                  : "Switch the filter above to view exercises with another status."
+              }
+            />
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {filteredAssignments.map((item) => (
+                <article
+                  key={item.id}
+                  className="flex flex-col justify-between rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-bg-page)] p-5"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={`rounded-full px-3 py-0.5 text-xs font-semibold capitalize ${
+                          ASSIGNMENT_BADGES[item.status] ||
+                          ASSIGNMENT_BADGES.active
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                      {item.exerciseSnapshot?.bodyRegion && (
+                        <span className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
+                          {item.exerciseSnapshot.bodyRegion}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="mt-3 text-base font-bold text-[var(--rm-ink)]">
+                      {item.exerciseSnapshot?.name || "Prescribed Exercise"}
+                    </h3>
+
+                    <div className="mt-2.5 flex flex-wrap gap-2 text-xs font-semibold text-[var(--rm-primary)]">
+                      <span className="rounded-full bg-[var(--rm-bg-mint-soft)] px-3 py-1">
+                        {item.sets} sets × {item.repetitions}
+                      </span>
+                      {item.duration && (
+                        <span className="rounded-full bg-white px-3 py-1 text-[var(--rm-ink-secondary)]">
+                          {item.duration}
+                        </span>
+                      )}
+                      <span className="rounded-full bg-white px-3 py-1 text-[var(--rm-ink-secondary)]">
+                        {item.schedule}
+                      </span>
+                    </div>
+
+                    {item.personalizedInstructions && (
+                      <p className="mt-3 text-xs leading-relaxed text-[var(--rm-ink-secondary)]">
+                        <strong className="text-[var(--rm-ink)]">
+                          Instructions:
+                        </strong>{" "}
+                        {item.personalizedInstructions}
+                      </p>
+                    )}
+
+                    {item.precautions?.length > 0 && (
+                      <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-[var(--rm-status-caution-bg)]/60 p-2.5 text-xs text-[var(--rm-status-caution-text)]">
+                        <AlertTriangle
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{item.precautions.join(" · ")}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--rm-border)] pt-3">
+                    <span className="truncate text-[11px] text-[var(--rm-ink-muted)]">
+                      {item.planId?.planName
+                        ? `Plan: ${item.planId.planName}`
+                        : "Read-only"}
+                    </span>
+                    <Link
+                      to={`/exercises/${item.exerciseId}`}
+                      className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[var(--rm-primary)] hover:underline"
+                    >
+                      <span>View Exercise</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Incoming Connection Requests + Connected Physiotherapist */}
         <section id="connections" className="grid gap-6 lg:grid-cols-2">
-          {/* Incoming Requests */}
           <div className="rounded-[var(--rm-radius-card)] border border-[var(--rm-border)] bg-white p-6 shadow-[var(--rm-shadow-soft)]">
             <div className="mb-4 flex items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-[var(--rm-ink)]">
@@ -236,7 +541,6 @@ export function PatientDashboardPage() {
             )}
           </div>
 
-          {/* Connected Physiotherapist */}
           <div className="rounded-[var(--rm-radius-card)] border border-[var(--rm-border)] bg-white p-6 shadow-[var(--rm-shadow-soft)]">
             <div className="mb-4 flex items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-[var(--rm-ink)]">
@@ -366,36 +670,6 @@ export function PatientDashboardPage() {
               </p>
             </div>
           </div>
-        </section>
-
-        {/* Assigned Exercises (Genuine Empty State) */}
-        <section
-          id="exercises"
-          className="rounded-[var(--rm-radius-card)] border border-[var(--rm-border)] bg-white p-6 shadow-[var(--rm-shadow-soft)]"
-        >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold text-[var(--rm-ink)]">
-              Assigned Exercises
-            </h2>
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-semibold text-[var(--rm-ink-muted)]">
-                {dashboard?.assignedExercises?.length ?? 0} assigned
-              </span>
-              <Link
-                to="/exercises"
-                className="inline-flex items-center gap-1 text-xs font-bold text-[var(--rm-primary)] hover:underline"
-              >
-                <span>Browse Library</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-          <EmptyStateCard
-            icon={ClipboardList}
-            title="No exercises assigned yet"
-            description="Once your connected physiotherapist assigns exercises in Phase 4, your personalized plan will appear here."
-            phaseNote="Available in Phase 4"
-          />
         </section>
 
         {/* Recent Sessions (Genuine Empty State) */}

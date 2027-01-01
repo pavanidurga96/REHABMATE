@@ -3,8 +3,10 @@ import { Link } from "react-router-dom";
 import {
   ArrowRight,
   BookOpen,
+  ClipboardList,
   ClipboardPlus,
   Clock,
+  FileText,
   LayoutDashboard,
   Search,
   Send,
@@ -22,8 +24,10 @@ import { apiRequest } from "../services/apiClient";
 const NAV_ITEMS = [
   { label: "Overview", to: "/physio", icon: LayoutDashboard },
   { label: "Patient Management", href: "#caseload", icon: Users },
+  { label: "Assessments", href: "#clinical-workspace", icon: ClipboardList },
+  { label: "Rehabilitation Plans", href: "#clinical-workspace", icon: FileText },
+  { label: "Exercise Prescriptions", href: "#clinical-workspace", icon: ClipboardPlus },
   { label: "Exercise Library", to: "/exercises", icon: BookOpen },
-  { label: "Exercise Assignment", href: "#assignment", icon: ClipboardPlus, badge: "Phase 4" },
 ];
 
 export function PhysioDashboardPage() {
@@ -462,36 +466,64 @@ export function PhysioDashboardPage() {
           </div>
         </section>
 
-        {/* Exercise Assignment Section (Phase 4 Placeholder) */}
+        {/* Clinical Workspace: Assessments, Plans & Exercise Prescriptions */}
         <section
-          id="assignment"
+          id="clinical-workspace"
           className="rounded-[var(--rm-radius-card)] border border-[var(--rm-border)] bg-white p-6 shadow-[var(--rm-shadow-soft)]"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rm-border)] pb-4">
             <div>
               <h2 className="text-lg font-bold text-[var(--rm-ink)]">
-                Exercise Assignment
+                Assessments, Plans &amp; Exercise Prescriptions
               </h2>
               <p className="text-xs text-[var(--rm-ink-secondary)]">
-                Prescribe exercises from the Exercise Library to your connected
-                patients.
+                Select a connected patient to record assessments, manage
+                rehabilitation plans, and prescribe exercises.
               </p>
             </div>
-            <span className="rounded-full bg-[var(--rm-bg-sand-card)] px-3 py-1 text-xs font-semibold text-[var(--rm-status-caution-text)]">
-              Scheduled for Phase 4
-            </span>
+            <Link
+              to="/exercises"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rm-border-strong)] bg-white px-4 py-1.5 text-xs font-semibold text-[var(--rm-primary)] hover:bg-[var(--rm-bg-hero)]"
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Browse Exercise Library</span>
+            </Link>
           </div>
 
-          <div className="mt-5">
-            <StatusBanner
-              variant="info"
-              title="Exercise Assignment Coming in Phase 4"
-              message={
-                dashboard?.assignmentSection?.message ||
-                "Exercise assignment and prescription tools will be enabled in Phase 4 using your connected patients and the Exercise Library."
-              }
-            />
-          </div>
+          {connectedPatients.length === 0 ? (
+            <div className="mt-5">
+              <StatusBanner
+                variant="info"
+                title="Connect a patient first"
+                message="Once a patient accepts your connection request above, you can open their profile to create assessments, rehabilitation plans, and exercise assignments."
+              />
+            </div>
+          ) : (
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              {connectedPatients.map((patient) => (
+                <div
+                  key={`clinical-${patient.connectionId}`}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-bg-page)] p-4"
+                >
+                  <div>
+                    <p className="text-sm font-bold text-[var(--rm-ink)]">
+                      {patient.fullName}
+                    </p>
+                    <p className="text-xs text-[var(--rm-ink-secondary)]">
+                      {patient.rehabFocus || "General rehabilitation"}
+                    </p>
+                  </div>
+                  <Link
+                    to={`/physio/patients/${patient.patientId}#assessments`}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--rm-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--rm-primary-hover)]"
+                  >
+                    <span>Open Workspace</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </DashboardShell>

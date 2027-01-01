@@ -1,23 +1,29 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   BookOpen,
-  CalendarClock,
   ClipboardList,
+  ClipboardPlus,
+  FileText,
   LayoutDashboard,
   User,
   UserMinus,
   Users,
 } from "lucide-react";
-import { EmptyStateCard } from "../components/common/EmptyStateCard";
 import { StatusBanner } from "../components/common/StatusBanner";
 import { DashboardShell } from "../components/layout/DashboardShell";
+import { AssessmentsSection } from "../components/physio/AssessmentsSection";
+import { AssignmentsSection } from "../components/physio/AssignmentsSection";
+import { PlansSection } from "../components/physio/PlansSection";
 import { apiRequest } from "../services/apiClient";
 
 const NAV_ITEMS = [
   { label: "Dashboard", to: "/physio", icon: LayoutDashboard, active: false },
   { label: "Patient Caseload", to: "/physio#caseload", icon: Users, active: true },
+  { label: "Assessments", href: "#assessments", icon: ClipboardList },
+  { label: "Rehabilitation Plans", href: "#plans", icon: FileText },
+  { label: "Exercise Prescriptions", href: "#assignments", icon: ClipboardPlus },
   { label: "Exercise Library", to: "/exercises", icon: BookOpen, active: false },
 ];
 
@@ -26,21 +32,41 @@ export function ConnectedPatientDetailPage() {
   const navigate = useNavigate();
 
   const [patient, setPatient] = useState(null);
+  const [assessments, setAssessments] = useState([]);
+  const [plans, setPlans] = useState([]);
+  const [assignments, setAssignments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [removing, setRemoving] = useState(false);
 
+  const loadClinicalRecords = useCallback(async () => {
+    try {
+      const [assessRes, plansRes, assignRes] = await Promise.all([
+        apiRequest(`/api/patients/${patientId}/assessments`, { method: "GET" }),
+        apiRequest(`/api/patients/${patientId}/plans`, { method: "GET" }),
+        apiRequest(`/api/patients/${patientId}/assignments`, { method: "GET" }),
+      ]);
+      setAssessments(assessRes.assessments || []);
+      setPlans(plansRes.plans || []);
+      setAssignments(assignRes.assignments || []);
+    } catch (err) {
+      setError(err.message || "Unable to load patient clinical records.");
+    }
+  }, [patientId]);
+
   useEffect(() => {
     let active = true;
-    async function loadPatient() {
+    async function loadAll() {
       setLoading(true);
       setError("");
       try {
         const data = await apiRequest(`/api/physio/patients/${patientId}`, {
           method: "GET",
         });
-        if (active) setPatient(data.patient);
+        if (!active) return;
+        setPatient(data.patient);
+        await loadClinicalRecords();
       } catch (err) {
         if (active) {
           setError(err.message || "Unable to load patient profile.");
@@ -49,11 +75,11 @@ export function ConnectedPatientDetailPage() {
         if (active) setLoading(false);
       }
     }
-    loadPatient();
+    loadAll();
     return () => {
       active = false;
     };
-  }, [patientId]);
+  }, [patientId, loadClinicalRecords]);
 
   async function handleRemoveConnection() {
     if (!patient?.connectionId) return;
@@ -75,7 +101,7 @@ export function ConnectedPatientDetailPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
-            to="/physio"
+            to="/physio#caseload"
             className="inline-flex items-center gap-2 rounded-full border border-[var(--rm-border-strong)] bg-white px-4 py-2 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-bg-hero)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -176,32 +202,25 @@ export function ConnectedPatientDetailPage() {
                 </div>
               </section>
 
-              <div className="grid gap-6 md:grid-cols-2">
-                <section className="rounded-[var(--rm-radius-card)] border border-[var(--rm-border)] bg-white p-6 shadow-[var(--rm-shadow-soft)]">
-                  <h2 className="mb-4 text-lg font-bold text-[var(--rm-ink)]">
-                    Assigned Exercises
-                  </h2>
-                  <EmptyStateCard
-                    icon={ClipboardList}
-                    title="No exercises assigned yet"
-                    description="Exercise assignment and custom rep/set prescriptions for this patient will be enabled in Phase 4."
-                    phaseNote="Available in Phase 4"
-                  />
-                </section>
+              <AssessmentsSection
+                patientId={patientId}
+                assessments={assessments}
+                onChanged={loadClinicalRecords}
+              />
 
-                <section className="rounded-[var(--rm-radius-card)] border border-[var(--rm-border)] bg-white p-6 shadow-[var(--rm-shadow-soft)]">
-                  <h2 className="mb-4 text-lg font-bold text-[var(--rm-ink)]">
-                    Session History
-                  </h2>
-                  <EmptyStateCard
-                    icon={CalendarClock}
-                    title="No session records yet"
-                    description="Completed camera-guided sessions for this patient will appear here once session tracking is implemented."
-                    phaseNote="Available in Phases 5–7"
-                    surfaceClass="bg-[var(--rm-bg-sand-card)]/45"
-                  />
-                </section>
-              </div>
+              <PlansSection
+                patientId={patientId}
+                assessments={assessments}
+                plans={plans}
+                onChanged={loadClinicalRecords}
+              />
+
+              <AssignmentsSection
+                patientId={patientId}
+                plans={plans}
+                assignments={assignments}
+                onChanged={loadClinicalRecords}
+              />
             </>
           )
         )}
